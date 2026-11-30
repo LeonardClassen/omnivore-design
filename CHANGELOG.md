@@ -4,6 +4,16 @@ All notable changes to the Omnivore Design System. Format: [Keep a Changelog](ht
 versions follow [SemVer](https://semver.org/) — while `0.x`, a minor bump may break token names or component props
 (called out under **Breaking**). Consumers pin the submodule to a `vX.Y.Z` tag.
 
+## [Unreleased]
+
+### Added
+- `diagram.css`: the overview-diagram kit (company map, factory map, roadmap) — fixed bands, groups,
+  status-dot boxes, lines only on tap and labelled, numbered workflows, details panel with × and Esc.
+  Look taken from the omnivore-meta Company Map; built only from tokens. README section **Diagrams**.
+- Gallery page **Diagrams** shows the kit on sample data in both themes.
+- `npm run check:tokens` (also in CI): fails on a colour literal in `diagram.css`. `npm run a11y`
+  covers the Diagrams page and its contract (no lines before a tap, every line labelled, × and Esc).
+
 ## [0.4.1] — 2026-11-19
 
 ### Fixed

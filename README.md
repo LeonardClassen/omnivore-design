@@ -19,10 +19,11 @@ customer-ops **cloud dashboard** (light) and the industrial **HMI** on the WAGO 
 |---|---|
 | [`tokens.css`](tokens.css) | **The token API.** Framework-neutral CSS custom properties: colors (2 theme maps), type, spacing, radii, shadows, motion. Consumable by *any* surface, even build-less via `<link>`. |
 | [`components.css`](components.css) | Component stylesheet — token-driven, theme-aware. The same class renders surface-appropriately per `[data-theme]`. |
+| [`diagram.css`](diagram.css) | **Overview diagrams** (company map, factory map, roadmap): bands, groups, status-dot boxes, tap-only labelled lines, numbered workflows, details panel. Tokens only. See [Diagrams](#diagrams). |
 | [`ui/`](ui/) | **The React primitive library** — thin `.tsx` wrappers over the `components.css` classes: HMI/layout (`Card` · `Stat` · `Led` · `Empty`), controls (`Btn` · `Modal` · `Select` · `Field` · `Input`), status (`Badge` · `Banner` · `Progress`), structure/data (`Table` · `Tabs` · `Stepper` · `KV` · `Avatar` · `Skeleton` · `RadioCard`). `Card`/`Stat`/`Btn`/`Led`/`Empty` are extracted 1:1 from the HMI. |
 | [`fonts/`](fonts/) | **Self-hosted fonts** (the HMI panel is offline): Inter, Montserrat, JetBrains Mono as variable woff2 + OFL licences; `fonts/fonts.css` declares them. Regenerate with `npm run fonts`. |
 | [`assets/logo/`](assets/logo/) | The logo: official flat **V6a** mark (EPS/PNG + brand sheet) and the Glitzer-Fliege; which file for which ground is in its README. |
-| [`gallery/`](gallery/) | The Vite site published to GitHub Pages — **Tokens**, **Components** and **Beispiele** pages, both themes. The living reference; show it to teammates. |
+| [`gallery/`](gallery/) | The Vite site published to GitHub Pages — **Tokens**, **Components**, **Beispiele** and **Diagrams** pages, both themes. The living reference; show it to teammates. |
 | [`scripts/a11y.mjs`](scripts/a11y.mjs) | **Quality gate** (`npm run a11y`): axe-core WCAG 2.2 A/AA over every gallery screen in both themes, plus keyboard/ARIA contract checks, reduced motion, forced colors and offline fonts. Must end with 0 / 0. |
 
 **Scope: shared tokens + a React primitive library.** `tokens.css` is framework-neutral and
@@ -47,6 +48,7 @@ git submodule update --init --recursive   # after clone; the classic gotcha
 <link rel="stylesheet" href="vendor/omnivore-design/fonts/fonts.css" />
 <link rel="stylesheet" href="vendor/omnivore-design/tokens.css" />
 <link rel="stylesheet" href="vendor/omnivore-design/components.css" />
+<link rel="stylesheet" href="vendor/omnivore-design/diagram.css" />   <!-- overview diagrams only -->
 <html data-theme="light-cloud">      <!-- default; may be omitted -->
 <html data-theme="dark-industrial">  <!-- the HMI -->
 ```
@@ -60,6 +62,67 @@ import { Btn, Card, Stat, Led, Empty } from "@omnivore/design/ui";
 ```
 
 `react` is a peer dependency (the consumer provides it). The lib is dependency-free otherwise.
+
+## Diagrams
+
+**`diagram.css` owns how overview diagrams look** — the company map, factory maps, the roadmap.
+How diagrams are *made* (one LikeC4 model, the picture built by CI, the C4 review checklist) is
+owned by omnivore-meta: README, *Decisions*, 2026-11-29 "diagrams as code, one model, our own
+layout". This section does not repeat it.
+
+Reference look: the **Omnivore Company Map** (omnivore-meta `reports/company-map/`).
+
+![Omnivore Company Map, light, nothing selected](assets/diagrams/company-map-reference.png)
+
+### Look rules
+
+1. **Fixed bands, top to bottom.** Each band is one layer (people → channels → agents → platform →
+   code → machines, or the page's own order) with a short name and a one-line note in a left
+   column. The order never depends on the data; same model, same picture.
+2. **Groups** cluster boxes inside a band under a small uppercase heading. A band without groups
+   uses one frameless group (`is-solo`).
+3. **Small boxes**: a status dot, the name, **one** summary line. Everything else goes in the
+   details panel. Status is a fixed set, shown by the dot and the legend: `live` (filled `--ok`),
+   `building` (filled `--info`), `planned` (ring `--warn`), `external` (grey ring), `retired`
+   (faded, name struck through).
+4. **Lines only on tap.** Nothing is drawn until a box or a workflow is picked. Then the lines
+   appear, **each labelled** with its relation (C4: every relation labelled), and everything
+   unrelated fades. Dashed = a relation of the picked box; solid = a workflow step.
+5. **Workflows** are pill buttons above the map. Picking one numbers its boxes in order (a box
+   visited twice shows `1·5`) and lists the steps in the panel.
+6. **Details panel** on the right (below the map under 980 px): kind, name, status pill, facts,
+   text, "Connected to" and "Part of" as tappable chips. **× closes it, and so does Esc**, back to
+   the "how to read this" start panel.
+7. **Two themes, phone width.** `light-cloud` and `dark-industrial` come from `tokens.css`. At
+   ≤ 640 px the band name stacks above its groups; the page has a 16 px gutter and no sideways
+   scroll. On a phone, stacked lines can overlap their labels; the panel always lists the same
+   relations as text, so nothing is only in the picture.
+8. **Tokens only.** No colour literal in `diagram.css` (`npm run check:tokens` fails on one); brand
+   green (`--brand`) for interaction and lines, `--ok` only for the "live" dot (two-green rule).
+
+### Classes (prefix `omv-dg-`)
+
+| Class | What it is |
+|---|---|
+| `omv-dg-page` | page frame: max width, 16 px safe-area gutter |
+| `omv-dg-header` · `omv-dg-title` · `omv-dg-sub` | title row; `omv-dg-legend` holds the status items |
+| `omv-dg-dot` + `[data-status]` | status dot; `data-status` on the dot or its parent: `live` `building` `planned` `external` `retired` |
+| `omv-dg-flows` · `omv-dg-flows-label` · `omv-dg-flow` · `omv-dg-clear` | workflow bar; a flow button carries `aria-pressed` |
+| `omv-dg-layout` | grid: map \| 340 px panel; one column under 980 px |
+| `omv-dg` (+ `is-focus`) | the map, `position: relative`; `is-focus` while something is picked |
+| `omv-dg-band` · `omv-dg-band-head` · `omv-dg-groups` | one band: head (`h2` + `p`) and its groups |
+| `omv-dg-group` (+ `is-solo`) · `omv-dg-nodes` | a group (`h3` heading) and its boxes |
+| `omv-dg-node` (+ `is-selected`, `is-related`, `[data-status]`) | a box: a `<button>` with dot, name and `<small>` summary |
+| `omv-dg-step` | the step number badge inside a box |
+| `omv-dg-wires` · `path.is-soft` · `text.omv-dg-wire-label` | the SVG over the map (`aria-hidden`), its lines and labels |
+| `omv-dg-panel` · `omv-dg-panel-head` · `omv-dg-panel-close` · `omv-dg-kind` | details panel, its head row and the × button |
+| `omv-dg-pill` · `omv-dg-facts` · `omv-dg-links` · `omv-dg-link` · `omv-dg-steps` · `omv-dg-mono` | panel contents |
+| `omv-dg-foot` | source line: what the page is generated from, and when |
+
+The page script sets the state classes, draws the lines and handles Esc; the CSS styles them.
+Two working drivers: the gallery's **Diagrams** page ([`gallery/Diagrams.tsx`](gallery/Diagrams.tsx),
+React) and the Company Map itself (vanilla JS, about 80 lines). `npm run a11y` checks both themes
+of the gallery page and the contract: no lines before a tap, every line labelled, × and Esc clear.
 
 ## Interactive primitives — hand-rolled, zero-dependency
 
@@ -135,6 +198,6 @@ language (ADR-013).
 ## Versioning
 
 Current version: see [`package.json`](package.json); every change is listed in
-[`CHANGELOG.md`](CHANGELOG.md). `tokens.css` + `components.css` + `fonts/fonts.css` + the `ui/`
+[`CHANGELOG.md`](CHANGELOG.md). `tokens.css` + `components.css` + `diagram.css` + `fonts/fonts.css` + the `ui/`
 public exports are the API; treat changes to token *names* or component *props* as breaking.
 Each release is tagged `vX.Y.Z` — pin the submodule to a tag, not to `main`.

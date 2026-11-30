@@ -34,7 +34,12 @@ CASES.push(["hmi cockpit", async (p) => { await p.goto(base + "#/examples"); awa
 for (const tab of ["Regal", "Klima", "Wartung"]) {
   CASES.push([`hmi ${tab.toLowerCase()}`, async (p) => { await p.getByRole("button", { name: tab, exact: true }).click(); }]);
 }
-CASES.push(["cloud plants", async (p) => { await theme("Light · Cloud")(p); }]);
+for (const [themeName, themeBtn] of [["dark", "Dark · Industrial"], ["light", "Light · Cloud"]]) {
+  CASES.push([`${themeName} diagrams`, async (p) => { await p.goto(base + "#/diagrams"); await theme(themeBtn)(p); }]);
+  CASES.push([`${themeName} diagrams node`, async (p) => { await p.locator('[data-node="worker"]').click(); }]);
+  CASES.push([`${themeName} diagrams workflow`, async (p) => { await p.getByRole("button", { name: "Ticket to merge" }).click(); }]);
+}
+CASES.push(["cloud plants", async (p) => { await p.goto(base + "#/examples"); await theme("Light · Cloud")(p); }]);
 CASES.push(["cloud order modal", async (p) => {
   await p.getByRole("button", { name: "Neuer Auftrag" }).first().click();
 }]);
@@ -100,6 +105,24 @@ await page.keyboard.press("Escape");
 await page.waitForTimeout(100);
 const back = await page.evaluate(() => document.activeElement?.textContent ?? "");
 check(back.includes("Neuer Auftrag"), `closing the modal returns focus to its opener (focused: "${back}")`);
+
+// Diagram kit contract (diagram.css): lines only on tap, every line labelled, × and Esc close.
+await page.goto(base + "#/diagrams");
+await page.waitForTimeout(250);
+const dgWires = () => page.locator(".omv-dg-wires path").count();
+const dgLabels = () => page.locator(".omv-dg-wires .omv-dg-wire-label").count();
+check((await dgWires()) === 0, `diagram: no lines before a tap (${await dgWires()})`);
+await page.locator('[data-node="worker"]').click();
+const nW = await dgWires(), nL = await dgLabels();
+check(nW > 0 && nW === nL, `diagram: a tap draws lines, each labelled (${nW} lines, ${nL} labels)`);
+await page.getByRole("button", { name: "Close details (Esc)" }).click();
+check((await dgWires()) === 0 && (await page.locator(".omv-dg.is-focus").count()) === 0, "diagram: × clears the selection and its lines");
+await page.getByRole("button", { name: "Ticket to merge" }).click();
+const nSteps = await page.locator(".omv-dg-step").count();
+check(nSteps > 0, `diagram: a workflow numbers its steps on the boxes (${nSteps})`);
+await page.keyboard.press("Escape");
+check((await dgWires()) === 0 && (await page.locator(".omv-dg-step").count()) === 0, "diagram: Esc clears the workflow");
+await page.goto(base + "#/examples");
 
 // Fonts load from the repo (offline panel).
 const fonts = await page.evaluate(async () => {
