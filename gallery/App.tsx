@@ -2,14 +2,15 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { Gallery, type Surface } from "./Gallery";
 import { Tokens } from "./Tokens";
 import { Examples } from "./Examples";
+import { Diagrams } from "./Diagrams";
 import { Fly } from "./Fly";
 
 export type Theme = "light-cloud" | "dark-industrial";
-type Route = "tokens" | "components" | "examples";
+type Route = "tokens" | "components" | "examples" | "diagrams";
 
 function routeFromHash(): Route {
   const h = window.location.hash.replace(/^#\/?/, "");
-  return h === "components" || h === "examples" ? h : "tokens";
+  return h === "components" || h === "examples" || h === "diagrams" ? h : "tokens";
 }
 
 // Shell: sticky topbar (brand · page nav · global theme toggle) + a hash router
@@ -66,6 +67,13 @@ export function App() {
           >
             Beispiele
           </a>
+          <a
+            className={"omv-tab" + (route === "diagrams" ? " is-active" : "")}
+            href="#/diagrams"
+            style={{ textDecoration: "none" }}
+          >
+            Diagrams
+          </a>
         </nav>
 
         <div className="omv-tabs gal-theme">
@@ -87,6 +95,8 @@ export function App() {
 
       {route === "components" ? (
         <Gallery surface={surface} />
+      ) : route === "diagrams" ? (
+        <Diagrams />
       ) : route === "examples" ? (
         <Examples theme={theme} setTheme={setTheme} />
       ) : (
