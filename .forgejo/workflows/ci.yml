@@ -1,0 +1,31 @@
+# CI for the merge lane (omnivore-meta META-751 [every company repo is served by the merge lane]): the lane merges a
+# pull request only when its checks are green, and a repo without any check never merges.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Dependencies (package-lock.json)
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Token check
+        run: npm run check:tokens
+      - name: Build
+        run: npm run build
