@@ -41,6 +41,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "a11y": "node scripts/a11y.mjs",
+    "page-check": "node scripts/page-check.mjs",
+    "page-check:test": "node scripts/page-check.test.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
     "fonts": "node scripts/fonts.mjs"
   }
