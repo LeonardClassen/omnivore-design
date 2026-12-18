@@ -25,6 +25,7 @@ customer-ops **cloud dashboard** (light) and the industrial **HMI** on the WAGO 
 | [`assets/logo/`](assets/logo/) | The logo: official flat **V6a** mark (EPS/PNG + brand sheet) and the Glitzer-Fliege; which file for which ground is in its README. |
 | [`gallery/`](gallery/) | The Vite site published to GitHub Pages — **Tokens**, **Components**, **Beispiele** and **Diagrams** pages, both themes. The living reference; show it to teammates. |
 | [`scripts/a11y.mjs`](scripts/a11y.mjs) | **Quality gate** (`npm run a11y`): axe-core WCAG 2.2 A/AA over every gallery screen in both themes, plus keyboard/ARIA contract checks, reduced motion, forced colors and offline fonts. Must end with 0 / 0. |
+| [`scripts/page-check.mjs`](scripts/page-check.mjs) | **Probe for any Omnivore web result** (artifact, cockpit page, HMI view): `npm run page-check -- <file.html or URL> --expect "<selector>=<count>"`. Three views (1200 light, 412 dark, 360 light): no sideways overflow, counts equal the source, in-page anchors resolve, no text under 13 px outside badges/eyebrows/table heads, no script error, axe-core WCAG 2.2 A/AA. Exit 1 on a finding. Self-test: `npm run page-check:test` (planted defects in `scripts/page-check-fixtures/` must all trip). Rule: global CLAUDE.md "Web results are checked with Playwright". |
 
 **Scope: shared tokens + a React primitive library.** `tokens.css` is framework-neutral and
 consumable by any surface. The `ui/` components are consumed by build-based surfaces — the

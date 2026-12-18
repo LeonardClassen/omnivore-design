@@ -7,6 +7,9 @@ versions follow [SemVer](https://semver.org/) — while `0.x`, a minor bump may 
 ## [Unreleased]
 
 ### Added
+- `npm run page-check -- <page>`: the probe every Omnivore web result passes before it is shown (overflow,
+  counts against the source, anchors, minimum font size, script errors, axe-core WCAG 2.2 AA) in three views;
+  `npm run page-check:test` proves on planted defects that each check trips (operator 2026-12-18).
 - `diagram.css`: the overview-diagram kit (company map, factory map, roadmap) — fixed bands, groups,
   status-dot boxes, lines only on tap and labelled, numbered workflows, details panel with × and Esc.
   Look taken from the omnivore-meta Company Map; built only from tokens. README section **Diagrams**.
