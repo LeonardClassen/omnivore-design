@@ -1,0 +1,65 @@
+# Copy main to GitHub after green CI (omnivore-meta OR-403, plan konzepte/forgejo-move-to-p520a.md decision 4).
+# The same file in every Omnivore repo, in the folder the repo's Forgejo CI uses (.forgejo/workflows/, or
+# .github/workflows/ for repos whose only workflows live there: a .forgejo/workflows/ folder would hide them).
+#
+# On a push to main (or master): wait until every other check of that commit has finished; all green (or no checks at all,
+# for repos without CI) -> push main and the tags to github.com/LeonardClassen/<repo>; anything red -> GitHub stays
+# as it is. Never a force push: if GitHub has diverged the job fails visibly. On GitHub itself the job is skipped.
+# Token: org secret COPY_TO_GITHUB_TOKEN (fine-grained, Contents read/write on the Omnivore repos only).
+name: copy-to-github
+on:
+  push:
+    branches: [main, master]   # the repo's main branch; two repos still call it master
+
+jobs:
+  copy:
+    if: github.server_url != 'https://github.com'
+    runs-on: docker
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Wait for the other checks of this commit
+        env:
+          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+          SHA: ${{ github.sha }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          # other workflow files in the repo: then "no checks yet" may only mean they have not posted a status yet
+          others=$(ls .forgejo/workflows/*.y*ml .github/workflows/*.y*ml 2>/dev/null | grep -v copy-to-github | wc -l || true)
+          for i in $(seq 1 110); do
+            # newest status per context, without this workflow's own
+            state=$(curl -fsS -H "Authorization: token $TOKEN" "$API/commits/$SHA/statuses?limit=100" | node -e '
+              let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
+                const latest = {};
+                for (const x of JSON.parse(s)) {
+                  if (x.context.startsWith("copy-to-github")) continue;
+                  if (!latest[x.context] || x.id > latest[x.context].id) latest[x.context] = x;
+                }
+                const st = Object.values(latest).map(x => x.status);
+                if (st.length === 0) console.log("none");
+                else if (st.some(x => x === "failure" || x === "error")) console.log("red");
+                else if (st.some(x => x === "pending" || x === "warning")) console.log("pending");
+                else console.log("green");
+              });')
+            # with other workflows present, trust "none" only after 5 polls (they may not have reported yet)
+            if [ "$state" = none ] && [ "$others" -gt 0 ] && [ "$i" -le 5 ]; then state=pending; fi
+            echo "checks: $state"
+            case "$state" in
+              none|green) exit 0 ;;
+              red) echo "::error::CI is red for $SHA - GitHub is not updated"; exit 1 ;;
+            esac
+            sleep 60
+          done
+          echo "::error::checks still pending after ~110 min - GitHub is not updated"; exit 1
+      - name: Push main and tags to GitHub
+        env:
+          GH_TOKEN: ${{ secrets.COPY_TO_GITHUB_TOKEN }}
+          NAME: ${{ github.event.repository.name }}
+        run: |
+          set -eu
+          git push "https://x-access-token:${GH_TOKEN}@github.com/LeonardClassen/${NAME}.git" \
+            "${{ github.sha }}:refs/heads/${{ github.ref_name }}" --tags
+          echo "github.com/LeonardClassen/${NAME} ${{ github.ref_name }} = ${{ github.sha }}"
